@@ -1,6 +1,6 @@
 import { generateText, Output, type streamText } from 'ai';
 import z from 'zod';
-import { DEFAULT_MODEL, FAST_MODEL } from '@/ai';
+import { DEFAULT_MODEL, FAST_MODEL, TOKEN_PASS_PROVIDER_OPTIONS } from '@/ai';
 import type { Universe } from '@/db/schema/universe';
 import { type ArticleChunk, createArticleStream } from './articleStream';
 import type { GenerationClient } from './generationPolicy';
@@ -20,6 +20,7 @@ export async function weaveUniverseName({
 		output: { universeName, shouldAbort },
 	} = await generateText({
 		model: FAST_MODEL,
+		providerOptions: TOKEN_PASS_PROVIDER_OPTIONS,
 		output: Output.object({
 			schema: z.object({
 				universeName: z.string().min(4).max(50),
@@ -65,6 +66,7 @@ export async function weaveFirstArticleTitle({
 		output: { title },
 	} = await generateText({
 		model: FAST_MODEL,
+		providerOptions: TOKEN_PASS_PROVIDER_OPTIONS,
 		output: Output.object({
 			schema: z.object({
 				title: z.string().min(4).max(50),

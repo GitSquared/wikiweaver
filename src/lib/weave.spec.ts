@@ -24,7 +24,7 @@ describe('weave model selection', () => {
 		searchArticles.mockReset();
 	});
 
-	test('uses Luna for short structured generation and GLM for articles', async () => {
+	test('uses Token Pass GLM for both structured generation and articles', async () => {
 		const { weaveFirstArticleTitle, weaveUniverseName, weaveWikiArticle } =
 			await import('./weave');
 
@@ -59,11 +59,17 @@ describe('weave model selection', () => {
 
 		expect(generateText).toHaveBeenNthCalledWith(
 			1,
-			expect.objectContaining({ model: 'openai/gpt-6-luna' }),
+			expect.objectContaining({
+				model: 'zai/glm-5.3-flash',
+				providerOptions: { gateway: { only: ['token-pass'] } },
+			}),
 		);
 		expect(generateText).toHaveBeenNthCalledWith(
 			2,
-			expect.objectContaining({ model: 'openai/gpt-6-luna' }),
+			expect.objectContaining({
+				model: 'zai/glm-5.3-flash',
+				providerOptions: { gateway: { only: ['token-pass'] } },
+			}),
 		);
 		expect(createArticleStream).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -72,6 +78,16 @@ describe('weave model selection', () => {
 				onError,
 			}),
 		);
+	});
+
+	test('still rejects universe name generation when the model flags the prompt', async () => {
+		const { weaveUniverseName } = await import('./weave');
+		generateText.mockResolvedValue({
+			output: { universeName: 'ABORT', shouldAbort: true },
+		});
+		await expect(
+			weaveUniverseName({ prompt: 'Blocked test prompt' }),
+		).rejects.toThrow('Harmful prompt detected');
 	});
 
 	test('requires an explicit abort decision for universe names', async () => {

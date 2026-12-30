@@ -30,7 +30,10 @@ function response(
 						providerMetadata: {
 							gateway: {
 								generationId: 'gen_test',
-								routing: { resolvedProvider: 'baseten' },
+								routing: {
+									resolvedProvider: 'token-pass',
+									finalProvider: 'token-pass',
+								},
 							},
 						},
 					});
@@ -78,6 +81,10 @@ describe('article generation recovery', () => {
 		expect(displayed).toBe('Complete article');
 		expect(reset).toHaveBeenCalledOnce();
 		expect(model.doStreamCalls).toHaveLength(2);
+		expect(model.doStreamCalls.map((call) => call.providerOptions)).toEqual([
+			{ gateway: { only: ['token-pass'] } },
+			{ gateway: { only: ['token-pass'] } },
+		]);
 		expect(model.doStreamCalls.map((call) => call.reasoning)).toEqual([
 			'low',
 			'low',
@@ -136,6 +143,22 @@ describe('article generation recovery', () => {
 			}),
 		).rejects.toThrow('Unauthorized');
 		expect(model.doStreamCalls).toHaveLength(1);
+	});
+
+	test('does not retry or use another model when the Token Pass allowance is exhausted', async () => {
+		const error = Object.assign(new Error('Token Pass allowance exhausted'), {
+			statusCode: 403,
+		});
+		const model = new MockLanguageModelV4({ doStream: response('', error) });
+		await expect(
+			readArticleStream(createArticleStream({ model, prompt: 'An article' }), {
+				onChunk: vi.fn(),
+			}),
+		).rejects.toThrow('Token Pass allowance exhausted');
+		expect(model.doStreamCalls).toHaveLength(1);
+		expect(model.doStreamCalls[0].providerOptions).toEqual({
+			gateway: { only: ['token-pass'] },
+		});
 	});
 
 	test('honors the remaining overall budget rather than restarting the clock on retry', async () => {

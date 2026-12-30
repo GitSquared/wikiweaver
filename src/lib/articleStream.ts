@@ -1,4 +1,5 @@
 import { streamText } from 'ai';
+import { TOKEN_PASS_PROVIDER_OPTIONS } from '@/ai';
 import type { GenerationClient } from './generationPolicy';
 
 export type ArticleChunk = string | { type: 'reset' };
@@ -66,6 +67,7 @@ export function createArticleStream({
 						);
 					const result = streamText({
 						model,
+						providerOptions: TOKEN_PASS_PROVIDER_OPTIONS,
 						prompt,
 						maxRetries: 0,
 						// Creative encyclopedia prose needs a modest reasoning budget.
@@ -146,7 +148,7 @@ export function createArticleStream({
 						}),
 					);
 					if (attempt < MAX_ATTEMPTS && isRetryable(error)) {
-						// A fresh Gateway request re-routes GLM; discard the failed draft in the UI.
+						// Retry the same Token Pass route; discard the failed draft in the UI.
 						controller.enqueue({ type: 'reset' });
 						continue;
 					}
